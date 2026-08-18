@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>blobdiff 运维页</title>
+<link rel="stylesheet" href="/v1/asset/app.css">
+</head>
+<body>
+<header>
+<h1>blobdiff</h1>
+<span class="tag">分块去重与差量同步 · Asia/Shanghai · 端口 <span id="port">18107</span></span>
+<nav>
+<a href="#" data-view="list" class="on">列表</a>
+<a href="#" data-view="detail">详情</a>
+<a href="#" data-view="errors">最近错误</a>
+<a href="/health">health</a>
+</nav>
+</header>
+<main>
+
+<div class="view on" id="view-list">
+<card>
+<h2>统计</h2>
+<div class="grid" id="stats-grid"></div>
+</card>
+<form id="ingest-form">
+<input name="name" placeholder="blob 名称" required style="min-width:200px">
+<button type="submit">Ingest</button>
+</form>
+<textarea id="ingest-body" placeholder="粘贴对象内容后点 Ingest"></textarea>
+<p class="hint">两份只差尾部的对象 Ingest 后公共块只存一份。</p>
+<table id="blob-table">
+<thead><tr><th>名称</th><th>摘要</th><th>块</th><th>字节</th><th>状态</th><th>更新</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+
+<div class="view" id="view-detail">
+<form id="detail-form">
+<input name="name" placeholder="blob 名称" required>
+<button type="submit">查看</button>
+</form>
+<div id="detail-body"></div>
+</div>
+
+<div class="view" id="view-errors">
+<card><h2>最近事件与错误</h2><div id="errors-body"></div></card>
+</div>
+
+</main>
+<script>
+function $(id){return document.getElementById(id)}
+function el(t,c){var e=document.createElement(t);if(c)e.className=c;return e}
+function badge(s){return '<span class="badge" style="background:'+color(s)+'">'+s+'</span>'}
+function color(s){return {ingested:'#3b82f6',applied:'#a855f7',verified:'#22c55e',stale:'#ef4444'}[s]||'#64748b'}
+async function jget(p){var r=await fetch(p);return r.json()}
+async function jpost(p,b,ct){var o={method:'POST',body:b};if(ct)o.headers={'Content-Type':ct};var r=await fetch(p,o);return r.json()}
+
+var views=document.querySelectorAll('nav a[data-view]')
+views.forEach(function(a){a.onclick=function(e){e.preventDefault();show(a.dataset.view)}})
+function show(v){document.querySelectorAll('.view').forEach(function(d){d.classList.toggle('on',d.id=='view-'+v)});views.forEach(function(a){a.classList.toggle('on',a.dataset.view==v)});if(v=='list')loadList();if(v=='errors')loadErrors()}
+
+async function loadStats(){var s=await jget('/v1/stats');var g=$('stats-grid');g.innerHTML=''
+;[{k:'blobs',v:s.blobs},{k:'chunks',v:s.chunks},{k:'bytes',v:s.bytes},{k:'dedup',v:s.dedup_bytes}].forEach(function(x){var c=el('card');var h=el('h2');h.textContent=x.k;var b=el('div');b.className='big';b.textContent=x.v;c.appendChild(h);c.appendChild(b);g.appendChild(c)})
+;s.counters=s.counters||{};Object.keys(s.counters||{}).forEach(function(k){var c=el('card');var h=el('h2');h.textContent=k;var b=el('div');b.className='big';b.textContent=s.counters[k];c.appendChild(h);c.appendChild(b);g.appendChild(c)})}
+async function loadList(){await loadStats();var r=await jget('/v1/blobs');var tb=$('blob-table').querySelector('tbody');tb.innerHTML=''
+;(r||[]).forEach(function(b){var tr=el('tr');tr.innerHTML='<td class="mono">'+b.name+'</td><td class="mono">'+(b.digest||'').slice(0,12)+'</td><td>'+b.chunks+'</td><td>'+b.bytes+'</td><td>'+badge(b.status)+'</td><td class="mono">'+(b.updated||'')+'</td>';tr.onclick=function(){document.querySelector('#detail-form input[name=name]').value=b.name;show('detail');loadDetail(b.name)};tb.appendChild(tr)})}
+async function loadDetail(n){if(!n)return;var r=await jget('/v1/blob/'+encodeURIComponent(n));var d=$('detail-body');d.innerHTML=''
+;if(r.error){d.innerHTML='<p class="err">'+r.error+'</p>';return}
+;var b=r.blob;var c=el('card');var h=el('h2');h.textContent=b.name;c.appendChild(h)
+;[['digest',b.digest],['chunks',b.chunks],['bytes',b.bytes],['status',b.status],['created',b.created]].forEach(function(p){var row=el('div');row.className='row';row.innerHTML='<span>'+p[0]+'</span><span class="mono">'+p[1]+'</span>';c.appendChild(row)});d.appendChild(c)
+;var t=el('table');t.innerHTML='<thead><tr><th>序</th><th>强签名</th><th>弱</th><th>大小</th></tr></thead>';var tb=el('tbody');(r.chunks||[]).forEach(function(c){var tr=el('tr');tr.innerHTML='<td>'+c.ord+'</td><td class="mono">'+(c.strong||'').slice(0,16)+'</td><td class="mono">'+c.weak+'</td><td>'+c.size+'</td>';tb.appendChild(tr)});t.appendChild(tb);d.appendChild(t)
+;var form=el('div');form.innerHTML='<p class="hint">用该 blob 作为签名源对新内容计算差量：</p><textarea id="delta-body" placeholder="新内容"></textarea>';var btn=el('button');btn.textContent='Delta';btn.onclick=function(){deltaFrom(b.name)};form.appendChild(btn);d.appendChild(form)}
+async function deltaFrom(n){var b=document.getElementById('delta-body').value;var r=await jpost('/v1/delta?from='+encodeURIComponent(n),b,'application/octet-stream');console.log(r)}
+async function loadErrors(){var r=await jget('/v1/events');var d=$('errors-body');d.innerHTML=''
+;var t=el('table');t.innerHTML='<thead><tr><th>时间</th><th>操作</th><th>名称</th><th>说明</th><th>错误</th></tr></thead>';var tb=el('tbody');(r||[]).reverse().forEach(function(e){var tr=el('tr');var cls=e.err?'err':'ok';tr.innerHTML='<td class="mono">'+(e.stamp||'')+'</td><td>'+e.kind+'</td><td class="mono">'+(e.id||'')+'</td><td>'+(e.note||'')+'</td><td class="'+cls+'">'+(e.err||'')+'</td>';tb.appendChild(tr)});t.appendChild(tb);d.appendChild(t)}
+
+$('ingest-form').onsubmit=async function(e){e.preventDefault();var f=new FormData(this);var b=$('ingest-body').value;await jpost('/v1/blobs?name='+encodeURIComponent(f.get('name')),b,'application/octet-stream');$('ingest-body').value='';loadList()}
+$('detail-form').onsubmit=async function(e){e.preventDefault();var n=this.querySelector('input[name=name]').value;loadDetail(n)}
+
+jget('/health').then(function(h){if(h.port)$('port').textContent=h.port})
+loadList()
+</script>
+</body>
+</html>

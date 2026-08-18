@@ -1,0 +1,32 @@
+:root{--bg:#0b1220;--panel:#152238;--border:#243044;--fg:#e5eefc;--muted:#94a3b8;--accent:#7dd3fc;--ok:#22c55e;--warn:#ef4444;--info:#3b82f6}
+*{box-sizing:border-box}
+body{font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;margin:0;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.5}
+header{padding:18px 28px;background:#111b2e;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}
+header .tag{color:var(--muted);font-size:12px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a{text-decoration:none;color:var(--accent);padding:4px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px}
+nav a.on{background:var(--accent);color:#0b1220}
+main{padding:24px 28px;max-width:1100px;margin:0 auto}
+.view{display:none}
+.view.on{display:block}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+card{display:block;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
+card h2{margin:0 0 8px;font-size:14px;color:var(--accent)}
+card .big{font-size:24px;font-weight:700}
+.row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}
+.mono{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);font-size:13px}
+th{color:var(--muted);font-weight:500}
+td.mono{font-family:ui-monospace,monospace}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;color:#0b1220}
+.err{color:var(--warn)}
+.ok{color:var(--ok)}
+form{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:12px 0}
+input,button,textarea{font-family:inherit;font-size:13px;background:#0e1830;color:var(--fg);border:1px solid var(--border);border-radius:6px;padding:6px 10px}
+button{cursor:pointer;background:var(--accent);color:#0b1220;border:0;font-weight:600}
+button:hover{opacity:.9}
+textarea{width:100%;min-height:60px}
+.hint{color:var(--muted);font-size:12px;margin:6px 0}
