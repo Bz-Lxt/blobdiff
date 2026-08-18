@@ -150,6 +150,10 @@ func (e *Engine) replay() error {
 			if err := e.replayApply(ctx, rec.Body); err != nil {
 				return err
 			}
+		case "delete":
+			if err := e.replayDelete(ctx, rec.Body); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

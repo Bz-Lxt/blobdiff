@@ -75,3 +75,23 @@ func TestSignatureAndDelta(t *testing.T) {
 		t.Fatalf("signature %d %s", rr.Code, rr.Body.String())
 	}
 }
+
+func TestDeleteEndpoint(t *testing.T) {
+	s, e := openSrv(t)
+	_, err := e.Ingest(httptest.NewRequest(http.MethodPost, "/v1/blobs", nil).Context(), "doomed", bytes.Repeat([]byte("delete me delete me"), 10))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodDelete, "/v1/blobs?name=doomed", nil)
+	rr := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rr, req)
+	if rr.Code != 200 {
+		t.Fatalf("delete %d %s", rr.Code, rr.Body.String())
+	}
+	req = httptest.NewRequest(http.MethodGet, "/v1/blobs", nil)
+	rr = httptest.NewRecorder()
+	s.Handler().ServeHTTP(rr, req)
+	if bytes.Contains(rr.Body.Bytes(), []byte("doomed")) {
+		t.Fatalf("deleted blob still listed: %s", rr.Body.String())
+	}
+}

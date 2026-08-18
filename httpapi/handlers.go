@@ -34,6 +34,18 @@ func (s *Server) handleBlobs(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, 201, got)
+	case http.MethodDelete:
+		name := r.URL.Query().Get("name")
+		if name == "" {
+			writeJSON(w, 400, map[string]string{"error": "missing name"})
+			return
+		}
+		got, err := s.eng.Delete(r.Context(), name)
+		if err != nil {
+			writeJSON(w, statusOf(err), map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"deleted": got.Name, "bytes": got.Bytes})
 	default:
 		writeJSON(w, 405, map[string]string{"error": "method"})
 	}
